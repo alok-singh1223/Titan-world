@@ -51,7 +51,7 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 withCredentials([
-                    file(credentialsId: 'kubernetes-kubeconfig', variable: 'KUBECONFIG'),
+                    file(credentialsId: kubeconfig', variable: 'KUBECONFIG'),
                     usernamePassword(
                         credentialsId: 'dockerhub-credentials',
                         usernameVariable: 'DOCKER_USERNAME',
