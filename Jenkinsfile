@@ -51,7 +51,7 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 withCredentials([
-                    file(credentialsId: kubeconfig', variable: 'KUBECONFIG'),
+                    file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG'),
                     usernamePassword(
                         credentialsId: 'dockerhub-credentials',
                         usernameVariable: 'DOCKER_USERNAME',
@@ -59,6 +59,8 @@ pipeline {
                     )
                 ]) {
                     bat '''
+                        set "KUBECONFIG=%KUBECONFIG%"
+
                         kubectl apply -f kubernetes/namespace.yaml
                         if errorlevel 1 exit /b 1
 
