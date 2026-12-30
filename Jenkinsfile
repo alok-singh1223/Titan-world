@@ -2,8 +2,7 @@ pipeline {
     agent any
 
     environment {
-        REGISTRY = "docker.io"
-        IMAGE = "docker.io/aa3000/titan-world"
+        IMAGE = "aa3000/titan-world"
         IMAGE_TAG = "${BUILD_NUMBER}"
         NAMESPACE = "titan"
     }
