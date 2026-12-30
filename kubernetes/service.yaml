@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: titan-world
+  namespace: titan
+spec:
+  type: ClusterIP
+  selector:
+    app: titan-world
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
