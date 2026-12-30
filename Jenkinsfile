@@ -17,7 +17,7 @@ pipeline {
 
         stage("Build Docker Image") {
             steps {
-                bat '''
+                sh '''
                     docker build \
                         -t "$IMAGE:$IMAGE_TAG" \
                         -t "$IMAGE:latest" \
