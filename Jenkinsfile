@@ -17,7 +17,7 @@ pipeline {
 
         stage("Build Docker Image") {
             steps {
-                sh '''
+                bat '''
                     docker build \
                         -t "$IMAGE:$IMAGE_TAG" \
                         -t "$IMAGE:latest" \
@@ -35,7 +35,7 @@ pipeline {
                         passwordVariable: "DOCKER_PASSWORD"
                     )
                 ]) {
-                    sh '''
+                    bat '''
                         echo "$DOCKER_PASSWORD" |
                             docker login "$REGISTRY" \
                                 --username "$DOCKER_USERNAME" \
@@ -61,7 +61,7 @@ pipeline {
                         passwordVariable: "DOCKER_PASSWORD"
                     )
                 ]) {
-                    sh '''
+                    bat '''
                         export KUBECONFIG="$KUBECONFIG_FILE"
 
                         kubectl apply -f kubernetes/namespace.yaml
@@ -93,7 +93,7 @@ pipeline {
 
     post {
         always {
-            sh 'docker logout "$REGISTRY" || true'
+            bat 'docker logout "$REGISTRY" || true'
         }
     }
 }
