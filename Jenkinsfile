@@ -5,6 +5,7 @@ pipeline {
         IMAGE = "aa3000/titan-world"
         IMAGE_TAG = "${BUILD_NUMBER}"
         NAMESPACE = "titan"
+        REGISTRY = "hub.docker.com"
     }
 
     stages {
