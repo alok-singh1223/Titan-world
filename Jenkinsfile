@@ -9,6 +9,7 @@ pipeline {
     }
 
     stages {
+
         stage("Checkout") {
             steps {
                 checkout scm
@@ -17,11 +18,8 @@ pipeline {
 
         stage("Build Docker Image") {
             steps {
-                sh '''
-                    docker build \
-                        -t "$IMAGE:$IMAGE_TAG" \
-                        -t "$IMAGE:latest" \
-                        .
+                bat '''
+                    docker build -t "%IMAGE%:%IMAGE_TAG%" -t "%IMAGE%:latest" .
                 '''
             }
         }
@@ -35,14 +33,27 @@ pipeline {
                         passwordVariable: "DOCKER_PASSWORD"
                     )
                 ]) {
-                    bat '''
-                        echo "$DOCKER_PASSWORD" |
-                            docker login "$REGISTRY" \
-                                --username "$DOCKER_USERNAME" \
+                    powershell '''
+                        $env:DOCKER_PASSWORD |
+                            docker login $env:REGISTRY `
+                                --username $env:DOCKER_USERNAME `
                                 --password-stdin
 
-                        docker push "$IMAGE:$IMAGE_TAG"
-                        docker push "$IMAGE:latest"
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Docker login failed"
+                        }
+
+                        docker push "$($env:IMAGE):$($env:IMAGE_TAG)"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Docker image push failed"
+                        }
+
+                        docker push "$($env:IMAGE):latest"
+
+                        if ($LASTEXITCODE -ne 0) {
+                            throw "Docker latest image push failed"
+                        }
                     '''
                 }
             }
@@ -62,29 +73,44 @@ pipeline {
                     )
                 ]) {
                     bat '''
-                        export KUBECONFIG="$KUBECONFIG_FILE"
+                        @echo off
+
+                        set "KUBECONFIG=%KUBECONFIG_FILE%"
 
                         kubectl apply -f kubernetes/namespace.yaml
+                        if errorlevel 1 exit /b 1
 
-                        kubectl create secret docker-registry dockerhub-registry \
-                            --namespace "$NAMESPACE" \
-                            --docker-server="$REGISTRY" \
-                            --docker-username="$DOCKER_USERNAME" \
-                            --docker-password="$DOCKER_PASSWORD" \
-                            --dry-run=client -o yaml |
-                            kubectl apply -f -
+                        kubectl create secret docker-registry dockerhub-registry ^
+                            --namespace "%NAMESPACE%" ^
+                            --docker-server="%REGISTRY%" ^
+                            --docker-username="%DOCKER_USERNAME%" ^
+                            --docker-password="%DOCKER_PASSWORD%" ^
+                            --dry-run=client -o yaml > dockerhub-secret.yaml
+                        if errorlevel 1 exit /b 1
+
+                        kubectl apply -f dockerhub-secret.yaml
+                        if errorlevel 1 exit /b 1
+
+                        del dockerhub-secret.yaml
 
                         kubectl apply -f kubernetes/deployment.yaml
+                        if errorlevel 1 exit /b 1
+
                         kubectl apply -f kubernetes/service.yaml
+                        if errorlevel 1 exit /b 1
+
                         kubectl apply -f kubernetes/ingress.yaml
+                        if errorlevel 1 exit /b 1
 
-                        kubectl set image deployment/titan-world \
-                            titan-world="$IMAGE:$IMAGE_TAG" \
-                            --namespace "$NAMESPACE"
+                        kubectl set image deployment/titan-world ^
+                            titan-world="%IMAGE%:%IMAGE_TAG%" ^
+                            --namespace "%NAMESPACE%"
+                        if errorlevel 1 exit /b 1
 
-                        kubectl rollout status deployment/titan-world \
-                            --namespace "$NAMESPACE" \
+                        kubectl rollout status deployment/titan-world ^
+                            --namespace "%NAMESPACE%" ^
                             --timeout=5m
+                        if errorlevel 1 exit /b 1
                     '''
                 }
             }
@@ -93,7 +119,10 @@ pipeline {
 
     post {
         always {
-            bat 'docker logout "$REGISTRY" || true'
+            bat '''
+                docker logout %REGISTRY%
+                exit /b 0
+            '''
         }
     }
 }
